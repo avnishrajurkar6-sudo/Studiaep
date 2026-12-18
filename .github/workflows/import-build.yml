@@ -23,6 +23,13 @@ jobs:
           rm -rf /tmp/src && mkdir -p /tmp/src
           unzip -q /tmp/src.zip -d /tmp/src
           cp -a /tmp/src/. .
+          python3 - <<'PY'
+          p='app/build.gradle.kts'
+          s=open(p).read()
+          s=s.replace('versionCode = releaseNumber ?: 24','versionCode = (releaseNumber ?: 0) + 100')
+          s=s.replace('versionName = releaseNumber?.let { "2.$it" } ?: "2.0"','versionName = releaseNumber?.let { "2.$it" } ?: "2.0"')
+          open(p,'w').write(s)
+          PY
           cat > .github/workflows/main.yml <<'YAML'
           name: Build Android APK
           on:
@@ -55,8 +62,6 @@ jobs:
                   with:
                     gradle-version: '9.3.1'
                 - name: Build release APK
-                  env:
-                    GITHUB_RUN_NUMBER: ${{ 100 + github.run_number }}
                   run: gradle assembleRelease
                 - name: Upload APK artifact
                   uses: actions/upload-artifact@v4
@@ -66,8 +71,8 @@ jobs:
                 - name: Create GitHub Release with APK
                   uses: softprops/action-gh-release@v2
                   with:
-                    tag_name: v${{ 100 + github.run_number }}
-                    name: StudiKitEZ Android v${{ 100 + github.run_number }}
+                    tag_name: v2.${{ github.run_number }}
+                    name: StudiKitEZ Android v2.${{ github.run_number }}
                     body: Automated build from commit ${{ github.sha }}.
                     files: app/build/outputs/apk/release/app-release.apk
                     draft: false
@@ -100,8 +105,6 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Build release APK
-        env:
-          GITHUB_RUN_NUMBER: ${{ 100 + github.run_number }}
         run: gradle assembleRelease
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -111,8 +114,8 @@ jobs:
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ 100 + github.run_number }}
-          name: StudiKitEZ Android v${{ 100 + github.run_number }}
+          tag_name: v2.${{ github.run_number }}
+          name: StudiKitEZ Android v2.${{ github.run_number }}
           body: |
             Automated build from commit ${{ github.sha }}.
             Download the APK below and install it (enable "Install unknown apps").
